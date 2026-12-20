@@ -45,21 +45,21 @@ stages:
           - train.model_name
           - train.checkpoint_path
     outs:
-      - models/convnext_tiny_fp32.onnx
+      - models/model_fp32.onnx
 
   quantize:
     cmd: python -m src.models.quantize
     deps:
       - src/models/quantize.py
       - src/utils/preprocessing.py
-      - models/convnext_tiny_fp32.onnx
+      - models/model_fp32.onnx
       - data/manifests/val.csv
     params:
       - configs/params.yaml:
           - data.img_size
           - serving.onnx_model_path
     outs:
-      - models/convnext_tiny_int8.onnx
+      - models/model_int8.onnx
       - reports/quantization_report.json
 
   evaluate:
@@ -67,8 +67,8 @@ stages:
     deps:
       - src/models/evaluate.py
       - src/utils/preprocessing.py
-      - models/convnext_tiny_fp32.onnx
-      - models/convnext_tiny_int8.onnx
+      - models/model_fp32.onnx
+      - models/model_int8.onnx
       - data/manifests/test_holdout.csv
     params:
       - configs/params.yaml:

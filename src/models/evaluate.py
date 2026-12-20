@@ -18,7 +18,7 @@ from sklearn.metrics import accuracy_score, f1_score
 from src.schemas.contracts import DEFAULT_CONFIG_PATH, load_config
 from src.utils.preprocessing import preprocess_pil_to_chw
 
-DEFAULT_FP32_MODEL: Path = Path("models/convnext_tiny_fp32.onnx")
+DEFAULT_FP32_MODEL: Path = Path("models/model_fp32.onnx")
 DEFAULT_METRICS_OUTPUT: Path = Path("reports/evaluation_metrics.json")
 
 
@@ -32,7 +32,13 @@ def _evaluate_single_model(
     if not model_path.is_file():
         raise FileNotFoundError(f"ONNX model not found: {model_path}")
 
-    session = ort.InferenceSession(str(model_path), providers=["CPUExecutionProvider"])
+    sess_options = ort.SessionOptions()
+    sess_options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+    session = ort.InferenceSession(
+        str(model_path),
+        sess_options=sess_options,
+        providers=["CPUExecutionProvider"],
+    )
     input_name = session.get_inputs()[0].name
 
     y_true: list[int] = []

@@ -23,9 +23,10 @@ def test_load_valid_config() -> None:
     assert cfg.data.seed == 42
     assert cfg.data.img_size == 224
     assert len(cfg.data.class_names) == 6
-    assert cfg.train.model_name == "convnext_tiny"
+    assert cfg.train.model_name == "convnext_atto"
     assert cfg.active_learning.low_conf_min == 0.45
     assert cfg.active_learning.low_conf_max == 0.65
+    assert cfg.serving.onnx_model_path == "models/model_int8.onnx"
     assert cfg.serving.max_batch_size == 8
 
 

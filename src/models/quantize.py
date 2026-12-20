@@ -15,6 +15,7 @@ import onnxruntime as ort
 from loguru import logger
 from onnxruntime.quantization import (
     CalibrationDataReader,
+    CalibrationMethod,
     QuantFormat,
     QuantType,
     quantize_dynamic,
@@ -26,8 +27,19 @@ from PIL import Image
 from src.schemas.contracts import DEFAULT_CONFIG_PATH, load_config
 from src.utils.preprocessing import preprocess_pil_to_chw
 
-DEFAULT_FP32_MODEL: Path = Path("models/convnext_tiny_fp32.onnx")
+DEFAULT_FP32_MODEL: Path = Path("models/model_fp32.onnx")
 DEFAULT_REPORT_PATH: Path = Path("reports/quantization_report.json")
+
+
+def _make_session(model_path: Path) -> ort.InferenceSession:
+    """Create a CPU ONNX Runtime session with ORT_ENABLE_ALL graph optimizations."""
+    sess_options = ort.SessionOptions()
+    sess_options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+    return ort.InferenceSession(
+        str(model_path),
+        sess_options=sess_options,
+        providers=["CPUExecutionProvider"],
+    )
 
 
 class ManifestCalibrationDataReader(CalibrationDataReader):
@@ -84,7 +96,7 @@ def _benchmark_onnx(
     seed: int = 42,
 ) -> dict[str, float]:
     """Benchmark ONNX file size and single-image CPU latency (p50/p95 ms)."""
-    session = ort.InferenceSession(str(model_path), providers=["CPUExecutionProvider"])
+    session = _make_session(model_path)
     input_name = session.get_inputs()[0].name
     rng = np.random.default_rng(seed)
     sample = rng.standard_normal((1, 3, img_size, img_size), dtype=np.float32)
@@ -108,7 +120,7 @@ def _benchmark_onnx(
 
 def _verify_session(model_path: Path, img_size: int) -> None:
     """Verify an ONNX model loads and executes a dummy single-image inference."""
-    session = ort.InferenceSession(str(model_path), providers=["CPUExecutionProvider"])
+    session = _make_session(model_path)
     input_name = session.get_inputs()[0].name
     sample = np.zeros((1, 3, img_size, img_size), dtype=np.float32)
     session.run(None, {input_name: sample})
@@ -119,6 +131,7 @@ def quantize_model(
     output_path: Path,
     img_size: int,
     mode: str = "static",
+    u8u8: bool = False,
     calibration_manifest: Path | None = None,
     calibration_samples: int = 64,
     synthetic_calibration: bool = False,
@@ -133,6 +146,7 @@ def quantize_model(
     output_path.parent.mkdir(parents=True, exist_ok=True)
     effective_mode = mode
     fallback_reason: str | None = None
+    weight_type = QuantType.QUInt8 if u8u8 else QuantType.QInt8
 
     if mode == "static":
         try:
@@ -156,10 +170,17 @@ def quantize_model(
                     calibration_data_reader=reader,
                     quant_format=QuantFormat.QDQ,
                     activation_type=QuantType.QUInt8,
-                    weight_type=QuantType.QInt8,
+                    weight_type=weight_type,
+                    per_channel=True,
+                    reduce_range=True,
+                    calibrate_method=CalibrationMethod.Entropy,
                 )
                 _verify_session(output_path, img_size)
-                logger.info("Static QDQ INT8 quantization succeeded: {}", output_path.as_posix())
+                logger.info(
+                    "Static QDQ INT8 quantization succeeded (u8u8={}): {}",
+                    u8u8,
+                    output_path.as_posix(),
+                )
         except Exception as exc:
             fallback_reason = str(exc)
             effective_mode = "dynamic"
@@ -170,14 +191,14 @@ def quantize_model(
             quantize_dynamic(
                 model_input=str(fp32_model),
                 model_output=str(output_path),
-                weight_type=QuantType.QInt8,
+                weight_type=weight_type,
             )
             _verify_session(output_path, img_size)
     elif mode == "dynamic":
         quantize_dynamic(
             model_input=str(fp32_model),
             model_output=str(output_path),
-            weight_type=QuantType.QInt8,
+            weight_type=weight_type,
         )
         _verify_session(output_path, img_size)
         logger.info("Dynamic INT8 quantization succeeded: {}", output_path.as_posix())
@@ -201,6 +222,10 @@ def quantize_model(
         "int8_model": output_path.as_posix(),
         "requested_mode": mode,
         "effective_mode": effective_mode,
+        "u8u8": u8u8,
+        "per_channel": True,
+        "reduce_range": True,
+        "calibrate_method": "Entropy",
         "fallback_reason": fallback_reason,
         "calibration_samples": calibration_samples,
         "synthetic_calibration": synthetic_calibration,
@@ -224,6 +249,11 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument("--fp32-model", type=Path, default=DEFAULT_FP32_MODEL)
     parser.add_argument("--output", type=Path, default=None)
     parser.add_argument("--mode", choices=["static", "dynamic"], default="static")
+    parser.add_argument(
+        "--u8u8",
+        action="store_true",
+        help="Use QUInt8 for both activations and weights (saturation-free on non-VNNI CPUs).",
+    )
     parser.add_argument("--calibration-samples", type=int, default=64)
     parser.add_argument("--synthetic-calibration", action="store_true")
     parser.add_argument("--report-path", type=Path, default=DEFAULT_REPORT_PATH)
@@ -246,6 +276,7 @@ def main() -> None:
         output_path=output_path,
         img_size=cfg.data.img_size,
         mode=args.mode,
+        u8u8=args.u8u8,
         calibration_manifest=calibration_manifest,
         calibration_samples=args.calibration_samples,
         synthetic_calibration=args.synthetic_calibration,

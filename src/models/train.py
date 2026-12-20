@@ -25,7 +25,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 CONFUSION_MATRIX_PATH: Path = Path("reports/confusion_matrix_val.png")
-MLRUNS_DIR: Path = Path("mlruns")
+DEFAULT_TRACKING_URI: str = "sqlite:///mlflow.db"
 
 
 def set_seed(seed: int) -> None:
@@ -100,7 +100,7 @@ def train(
     train_manifest: Path,
     epochs_override: int | None = None,
     pretrained: bool = True,
-    mlruns_dir: Path = MLRUNS_DIR,
+    tracking_uri: str = DEFAULT_TRACKING_URI,
     confusion_matrix_path: Path = CONFUSION_MATRIX_PATH,
 ) -> Path:
     """Train the configured ConvNeXt model and log metrics/artifacts to MLflow."""
@@ -149,8 +149,7 @@ def train(
     checkpoint_path = Path(cfg.train.checkpoint_path)
     checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
 
-    mlruns_dir.mkdir(parents=True, exist_ok=True)
-    mlflow.set_tracking_uri(mlruns_dir.resolve().as_uri())
+    mlflow.set_tracking_uri(tracking_uri)
     mlflow.set_experiment("industrial-defect-inspection")
 
     best_f1 = -1.0

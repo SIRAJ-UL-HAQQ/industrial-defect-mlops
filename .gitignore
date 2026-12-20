@@ -1,7 +1,10 @@
 # Data and ML artifacts
 /data/
 mlruns/
+mlflow.db
+mlflow.db-*
 models/*.onnx
+models/*.pt
 
 # Python / virtual environments
 .venv/

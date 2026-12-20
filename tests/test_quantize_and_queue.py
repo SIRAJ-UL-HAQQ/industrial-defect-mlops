@@ -28,16 +28,17 @@ CLASS_NAMES: list[str] = [
 
 def test_quantize_model_synthetic_calibration(tmp_path: Path) -> None:
     """INT8 quantization produces a smaller runnable ONNX model and report JSON."""
-    model = timm.create_model("convnext_tiny", pretrained=False, num_classes=6)
+    model = timm.create_model("convnext_atto", pretrained=False, num_classes=6)
     ckpt_path = tmp_path / "best_model.pt"
-    fp32_path = tmp_path / "convnext_tiny_fp32.onnx"
-    int8_path = tmp_path / "convnext_tiny_int8.onnx"
+    fp32_path = tmp_path / "model_fp32.onnx"
+    int8_path = tmp_path / "model_int8.onnx"
+    int8_u8u8_path = tmp_path / "model_int8_u8u8.onnx"
     report_path = tmp_path / "quantization_report.json"
 
     torch.save(
         {
             "model_state_dict": model.state_dict(),
-            "model_name": "convnext_tiny",
+            "model_name": "convnext_atto",
             "class_names": CLASS_NAMES,
             "img_size": 224,
             "val_macro_f1": 0.5,
@@ -60,6 +61,10 @@ def test_quantize_model_synthetic_calibration(tmp_path: Path) -> None:
 
     assert int8_path.is_file()
     assert report_path.is_file()
+    assert report["per_channel"] is True
+    assert report["reduce_range"] is True
+    assert report["calibrate_method"] == "Entropy"
+    assert report["u8u8"] is False
     assert int8_path.stat().st_size < fp32_path.stat().st_size
     assert report["int8"]["file_size_mb"] < report["fp32"]["file_size_mb"]
 
@@ -67,6 +72,22 @@ def test_quantize_model_synthetic_calibration(tmp_path: Path) -> None:
     sample = np.zeros((1, 3, 224, 224), dtype=np.float32)
     out = session.run(["logits"], {"input": sample})[0]
     assert out.shape == (1, 6)
+
+    report_u8u8 = quantize_model(
+        fp32_model=fp32_path,
+        output_path=int8_u8u8_path,
+        img_size=224,
+        mode="static",
+        u8u8=True,
+        calibration_samples=4,
+        synthetic_calibration=True,
+        report_path=None,
+        benchmark_runs=3,
+        seed=42,
+    )
+    assert int8_u8u8_path.is_file()
+    assert report_u8u8["u8u8"] is True
+    assert int8_u8u8_path.stat().st_size < fp32_path.stat().st_size
 
 
 def test_review_queue_and_merge(tmp_path: Path) -> None:

@@ -17,7 +17,7 @@ data:
     - "scratches"
 
 train:
-  model_name: "convnext_tiny"
+  model_name: "convnext_atto"
   epochs: 15
   batch_size: 32
   lr: 0.0003
@@ -31,6 +31,6 @@ active_learning:
   min_samples_to_retrain: 25
 
 serving:
-  onnx_model_path: "models/convnext_tiny_int8.onnx"
+  onnx_model_path: "models/model_int8.onnx"
   max_batch_size: 8
   batch_timeout_ms: 25

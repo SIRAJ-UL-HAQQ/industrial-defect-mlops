@@ -14,7 +14,7 @@ from loguru import logger
 
 from src.schemas.contracts import DEFAULT_CONFIG_PATH, load_config
 
-DEFAULT_ONNX_OUTPUT: Path = Path("models/convnext_tiny_fp32.onnx")
+DEFAULT_ONNX_OUTPUT: Path = Path("models/model_fp32.onnx")
 PARITY_ATOL: float = 1e-3
 PARITY_RTOL: float = 1e-3
 

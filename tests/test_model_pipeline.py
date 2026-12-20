@@ -53,9 +53,9 @@ def test_defect_dataset_loads_grayscale_images(tmp_path: Path) -> None:
         assert target == 0
 
 
-def test_convnext_tiny_forward_pass() -> None:
-    """convnext_tiny forward pass emits (B, 6) logits."""
-    model = timm.create_model("convnext_tiny", pretrained=False, num_classes=6)
+def test_convnext_atto_forward_pass() -> None:
+    """convnext_atto forward pass emits (B, 6) logits."""
+    model = timm.create_model("convnext_atto", pretrained=False, num_classes=6)
     model.eval()
     inputs = torch.randn(2, 3, 224, 224, dtype=torch.float32)
     with torch.no_grad():
@@ -65,7 +65,7 @@ def test_convnext_tiny_forward_pass() -> None:
 
 def test_convnext_gradcam_and_hook_cleanup() -> None:
     """ConvNeXtGradCAM returns valid base64 PNG and leaves zero registered hooks."""
-    model = timm.create_model("convnext_tiny", pretrained=False, num_classes=6)
+    model = timm.create_model("convnext_atto", pretrained=False, num_classes=6)
     target_layer = model.stages[-1]
     initial_fwd = len(target_layer._forward_hooks)
     initial_bwd = len(target_layer._backward_hooks)
@@ -100,14 +100,14 @@ def test_convnext_gradcam_and_hook_cleanup() -> None:
 
 def test_export_onnx_and_parity(tmp_path: Path) -> None:
     """export_onnx produces a valid dynamic-batch ONNX file passing parity."""
-    model = timm.create_model("convnext_tiny", pretrained=False, num_classes=6)
+    model = timm.create_model("convnext_atto", pretrained=False, num_classes=6)
     checkpoint_path = tmp_path / "best_model.pt"
-    onnx_path = tmp_path / "convnext_tiny_fp32.onnx"
+    onnx_path = tmp_path / "model_fp32.onnx"
 
     torch.save(
         {
             "model_state_dict": model.state_dict(),
-            "model_name": "convnext_tiny",
+            "model_name": "convnext_atto",
             "class_names": CLASS_NAMES,
             "img_size": 224,
             "val_macro_f1": 0.5,

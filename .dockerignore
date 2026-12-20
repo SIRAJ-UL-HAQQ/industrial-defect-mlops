@@ -5,6 +5,8 @@
 .github/
 /data/
 mlruns/
+mlflow.db
+mlflow.db-*
 reports/
 monitoring/
 load_tests/
