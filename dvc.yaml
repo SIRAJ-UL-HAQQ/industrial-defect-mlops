@@ -51,6 +51,7 @@ stages:
     cmd: python -m src.models.quantize
     deps:
       - src/models/quantize.py
+      - src/utils/preprocessing.py
       - models/convnext_tiny_fp32.onnx
       - data/manifests/val.csv
     params:
@@ -59,11 +60,14 @@ stages:
           - serving.onnx_model_path
     outs:
       - models/convnext_tiny_int8.onnx
+      - reports/quantization_report.json
 
   evaluate:
     cmd: python -m src.models.evaluate
     deps:
       - src/models/evaluate.py
+      - src/utils/preprocessing.py
+      - models/convnext_tiny_fp32.onnx
       - models/convnext_tiny_int8.onnx
       - data/manifests/test_holdout.csv
     params:
@@ -72,12 +76,13 @@ stages:
           - data.class_names
           - serving.onnx_model_path
     metrics:
-      - metrics/eval_metrics.json
+      - reports/evaluation_metrics.json
 
   merge_active_learning:
-    cmd: python -m src.active_learning.merge_queue
+    cmd: python -m src.active_learning.merge
     deps:
-      - src/active_learning/merge_queue.py
+      - src/active_learning/merge.py
+      - src/active_learning/queue.py
       - data/review_queue
     params:
       - configs/params.yaml:

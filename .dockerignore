@@ -1,8 +1,13 @@
 .git/
 .gitignore
 .venv/
+.dvc/
+.github/
 /data/
 mlruns/
+reports/
+monitoring/
+load_tests/
 tests/
 docs/
 .antigravity/
@@ -13,3 +18,4 @@ __pycache__/
 .env
 AGENTS.md
 Makefile
+README.md
