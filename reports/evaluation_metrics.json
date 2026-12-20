@@ -1,0 +1,37 @@
+{
+  "manifest_path": "data/manifests/test_holdout.csv",
+  "num_samples": 180,
+  "fp32": {
+    "model_path": "models/model_fp32.onnx",
+    "num_samples": 180,
+    "accuracy": 0.994444,
+    "macro_f1": 0.994443,
+    "per_class_f1": {
+      "crazing": 1.0,
+      "inclusion": 0.983607,
+      "patches": 1.0,
+      "pitted_surface": 0.983051,
+      "rolled-in_scale": 1.0,
+      "scratches": 1.0
+    },
+    "latency_p50_ms": 16.1649,
+    "latency_p95_ms": 19.1306
+  },
+  "int8": {
+    "model_path": "models/model_int8.onnx",
+    "num_samples": 180,
+    "accuracy": 0.994444,
+    "macro_f1": 0.994443,
+    "per_class_f1": {
+      "crazing": 1.0,
+      "inclusion": 0.983607,
+      "patches": 1.0,
+      "pitted_surface": 0.983051,
+      "rolled-in_scale": 1.0,
+      "scratches": 1.0
+    },
+    "latency_p50_ms": 21.6483,
+    "latency_p95_ms": 32.4208
+  },
+  "int8_macro_f1_drop": 0.0
+}

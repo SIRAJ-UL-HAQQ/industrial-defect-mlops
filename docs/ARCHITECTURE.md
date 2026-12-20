@@ -11,7 +11,7 @@
 - `rolled-in_scale`
 - `scratches`
 
-The system trains a **`convnext_tiny`** backbone (`timm`) in PyTorch, tracks experiments and metrics with **MLflow**, generates **Grad-CAM** explainability overlays, and exports the validated model to **INT8-quantized ONNX** for low-latency CPU/edge inference. Production serving uses **FastAPI** backed by **ONNX Runtime** (with zero PyTorch runtime dependency), instrumented with **Prometheus** metrics and load-tested with **Locust**.
+The system trains a **`convnext_atto`** backbone (`timm`) in PyTorch (selected over `convnext_tiny` after quantization and edge-CPU latency ablation; see `README.md`), tracks experiments and metrics with **MLflow**, generates **Grad-CAM** explainability overlays, and exports the validated model to **INT8-quantized ONNX** for low-latency CPU/edge inference. Production serving uses **FastAPI** backed by **ONNX Runtime** (with zero PyTorch runtime dependency), instrumented with **Prometheus** metrics and load-tested with **Locust**.
 
 ```mermaid
 flowchart LR
@@ -21,7 +21,7 @@ flowchart LR
     Split --> Val["val (10%)"]
     Split --> Test["test_holdout (10%)"]
 
-    TrainSeed --> Train["convnext_tiny Training (PyTorch / timm)"]
+    TrainSeed --> Train["convnext_atto Training (PyTorch / timm)"]
     Val --> Train
     Train --> MLflow["MLflow Tracking & Registry"]
     Train --> Export["ONNX Export + INT8 Quantization"]
@@ -74,6 +74,6 @@ To continuously improve defect classification accuracy on ambiguous steel surfac
 | Phase | Scope | Key Deliverables |
 | :--- | :--- | :--- |
 | **Phase 1** | Foundation, Config Schemas, Stratified Data Splitting & DVC Pipeline | `configs/params.yaml`, Pydantic v2 config/data schemas (`src/schemas/`), YAML loader & `loguru` setup (`src/utils/`), stratified splitter (`src/data/`), DVC pipeline stages, unit tests. |
-| **Phase 2** | `convnext_tiny` Training, MLflow Tracking, Grad-CAM & INT8 ONNX Export | `src/models/` training & evaluation pipeline, MLflow logging, Grad-CAM generator, INT8 ONNX export & parity checks against `val`/`test_holdout`. |
-| **Phase 3** | Production FastAPI Serving, ONNX Runtime, Prometheus Metrics & Locust Load Testing | `src/serving/` FastAPI app backed by `onnxruntime`, Pydantic request/response contracts, Prometheus instrumentation, Dockerfile, `tests/load/locustfile.py` benchmarks. |
+| **Phase 2** | `convnext_atto` Training, MLflow Tracking, Grad-CAM & INT8 ONNX Export | `src/models/` training & evaluation pipeline, MLflow logging, Grad-CAM generator, INT8 ONNX export & parity checks against `val`/`test_holdout`. |
+| **Phase 3** | Production FastAPI Serving, ONNX Runtime, Prometheus Metrics & Locust Load Testing | `src/serving/` FastAPI app backed by `onnxruntime`, Pydantic request/response contracts, Prometheus instrumentation, Dockerfile, `load_tests/locustfile.py` benchmarks. |
 | **Phase 4** | Closed-Loop Active Learning Queue, Relabeling Merge & Automated Retraining Validation | `src/active_learning/` uncertainty router (`[0.45, 0.65]`), review queue writer with metadata & Grad-CAM overlays, relabel merge utility into `data/train_seed/`, DVC-tracked retraining & holdout regression validation. |

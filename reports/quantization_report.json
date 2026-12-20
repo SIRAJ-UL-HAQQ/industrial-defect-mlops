@@ -1,0 +1,25 @@
+{
+  "fp32_model": "models/model_fp32.onnx",
+  "int8_model": "models/model_int8.onnx",
+  "requested_mode": "static",
+  "effective_mode": "static",
+  "u8u8": false,
+  "per_channel": true,
+  "reduce_range": true,
+  "calibrate_method": "Entropy",
+  "fallback_reason": null,
+  "calibration_samples": 64,
+  "synthetic_calibration": false,
+  "benchmark_runs": 30,
+  "fp32": {
+    "file_size_mb": 12.9307,
+    "latency_p50_ms": 16.9487,
+    "latency_p95_ms": 27.2267
+  },
+  "int8": {
+    "file_size_mb": 3.6385,
+    "latency_p50_ms": 20.894,
+    "latency_p95_ms": 22.7552
+  },
+  "size_reduction_pct": 71.86
+}
