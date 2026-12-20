@@ -1,0 +1,15 @@
+.git/
+.gitignore
+.venv/
+/data/
+mlruns/
+tests/
+docs/
+.antigravity/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.env
+AGENTS.md
+Makefile

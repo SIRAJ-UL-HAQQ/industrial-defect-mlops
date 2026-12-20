@@ -1,0 +1,60 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "industrial-defect-mlops"
+version = "0.1.0"
+description = "Production-grade MLOps pipeline for NEU-CLS steel surface defect inspection."
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic>=2.7",
+    "pyyaml",
+    "numpy",
+    "pillow",
+    "loguru",
+]
+
+[project.optional-dependencies]
+train = [
+    "torch",
+    "torchvision",
+    "timm",
+    "mlflow",
+    "scikit-learn",
+    "matplotlib",
+    "onnx",
+    "onnxscript",
+    "onnxruntime",
+]
+serve = [
+    "fastapi",
+    "uvicorn[standard]",
+    "onnxruntime",
+    "python-multipart",
+    "prometheus-client",
+    "prometheus-fastapi-instrumentator",
+]
+dev = [
+    "pytest",
+    "httpx",
+    "ruff",
+    "dvc",
+    "locust",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

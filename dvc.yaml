@@ -1,0 +1,88 @@
+stages:
+  prepare_splits:
+    cmd: python -m src.data.prepare_splits
+    deps:
+      - src/data/prepare_splits.py
+      - data/raw
+    params:
+      - configs/params.yaml:
+          - data.raw_dir
+          - data.manifests_dir
+          - data.seed
+          - data.splits
+          - data.class_names
+    outs:
+      - data/manifests/train_seed.csv
+      - data/manifests/unlabeled_stream.csv
+      - data/manifests/val.csv
+      - data/manifests/test_holdout.csv
+
+  train:
+    cmd: python -m src.models.train
+    deps:
+      - src/models/dataset.py
+      - src/models/train.py
+      - data/manifests/train_seed.csv
+      - data/manifests/val.csv
+    params:
+      - configs/params.yaml:
+          - data.img_size
+          - data.seed
+          - data.class_names
+          - train
+    outs:
+      - models/best_model.pt
+      - reports/confusion_matrix_val.png
+
+  export_onnx:
+    cmd: python -m src.models.export_onnx
+    deps:
+      - src/models/export_onnx.py
+      - models/best_model.pt
+    params:
+      - configs/params.yaml:
+          - data.img_size
+          - train.model_name
+          - train.checkpoint_path
+    outs:
+      - models/convnext_tiny_fp32.onnx
+
+  quantize:
+    cmd: python -m src.models.quantize
+    deps:
+      - src/models/quantize.py
+      - models/convnext_tiny_fp32.onnx
+      - data/manifests/val.csv
+    params:
+      - configs/params.yaml:
+          - data.img_size
+          - serving.onnx_model_path
+    outs:
+      - models/convnext_tiny_int8.onnx
+
+  evaluate:
+    cmd: python -m src.models.evaluate
+    deps:
+      - src/models/evaluate.py
+      - models/convnext_tiny_int8.onnx
+      - data/manifests/test_holdout.csv
+    params:
+      - configs/params.yaml:
+          - data.img_size
+          - data.class_names
+          - serving.onnx_model_path
+    metrics:
+      - metrics/eval_metrics.json
+
+  merge_active_learning:
+    cmd: python -m src.active_learning.merge_queue
+    deps:
+      - src/active_learning/merge_queue.py
+      - data/review_queue
+    params:
+      - configs/params.yaml:
+          - active_learning
+          - data.manifests_dir
+          - data.class_names
+    outs:
+      - data/manifests/train_merged.csv

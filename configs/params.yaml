@@ -1,0 +1,36 @@
+data:
+  raw_dir: "data/raw"
+  manifests_dir: "data/manifests"
+  seed: 42
+  img_size: 224
+  splits:
+    train_seed: 0.60
+    unlabeled_stream: 0.20
+    val: 0.10
+    test_holdout: 0.10
+  class_names:
+    - "crazing"
+    - "inclusion"
+    - "patches"
+    - "pitted_surface"
+    - "rolled-in_scale"
+    - "scratches"
+
+train:
+  model_name: "convnext_tiny"
+  epochs: 15
+  batch_size: 32
+  lr: 0.0003
+  weight_decay: 0.01
+  checkpoint_path: "models/best_model.pt"
+
+active_learning:
+  queue_dir: "data/review_queue"
+  low_conf_min: 0.45
+  low_conf_max: 0.65
+  min_samples_to_retrain: 25
+
+serving:
+  onnx_model_path: "models/convnext_tiny_int8.onnx"
+  max_batch_size: 8
+  batch_timeout_ms: 25

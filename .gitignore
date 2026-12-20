@@ -1,0 +1,20 @@
+# Data and ML artifacts
+/data/
+mlruns/
+models/*.onnx
+
+# Python / virtual environments
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Packaging
+build/
+dist/
+*.egg-info/
+
+# Environment & OS
+.env
+.DS_Store
